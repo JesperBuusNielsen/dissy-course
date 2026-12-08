@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DISSY · Crash-board</title>
+  <link rel="stylesheet" href="/crash-board/style.css">
+  <script src="/crash-board/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <a class="brand" href="/">DISSY <span>Learning laboratory</span></a>
+      <a id="wallet-link" class="quiet-link" hidden target="_blank" rel="noopener">Open wallet ↗</a>
+    </header>
+    <section class="heading">
+      <div><p id="network" class="eyebrow"></p><h1>Crash-board<span class="title-dot">.</span></h1><p id="intro" class="intro"></p></div>
+      <div class="auth">
+        <span id="lock-status" class="lock-status">View only</span>
+        <button id="unlock-toggle" class="primary">Unlock controls</button>
+        <button id="lock-button" class="secondary" hidden>Lock controls</button>
+        <form id="login-form" hidden>
+          <label for="password">Control password</label>
+          <div class="password-row"><input id="password" type="password" autocomplete="current-password" required maxlength="72"><button class="primary" type="submit">Unlock</button></div>
+        </form>
+      </div>
+    </section>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    <section class="diagram" aria-label="Live bank and reader status">
+      <div class="row-label"><span>Readers</span><span>Wallet-facing quorum logic</span></div>
+      <div class="readers" id="readers"></div>
+      <div class="connections" aria-hidden="true"><svg viewBox="0 0 1000 68" preserveAspectRatio="none"><g><path d="M250 0V20H125V68M250 20H375V68M250 20H625V68M250 20H875V68"/><path d="M750 0V42H125V68M750 42H375V68M750 42H625V68M750 42H875V68"/></g></svg><span>Authenticated QUIC connections</span></div>
+      <div class="row-label"><span>Bank servers</span><span>Replicas of the same ledger</span></div>
+      <div class="banks" id="banks"></div>
+    </section>
+    <section class="legend" aria-label="Control meanings">
+      <div><strong>Crash</strong><p>Kill the process immediately. Recover replays its retained durable log.</p></div>
+      <div><strong>Pause</strong><p>Freeze the whole process with its memory intact. Resume lets it continue.</p></div>
+      <div><strong>Heights</strong><p>Banks show durable ledger heights. Readers show their last returned quorum height.</p></div>
+    </section>
+    <section id="reader-addresses" class="addresses" hidden><h2>Reader addresses</h2><p>Copy an address into the wallet’s <strong>Edge server</strong> field.</p><div id="address-list"></div></section>
+    <footer><span id="updated">Waiting for the first observation…</span><button id="refresh" class="text-button">Refresh now</button><span class="footnote">An unavailable status is not evidence that a bank server failed.</span></footer>
+  </main>
+</body>
+</html>

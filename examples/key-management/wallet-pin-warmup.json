@@ -1,0 +1,18 @@
+{
+  "format": "dissy-wallet-key",
+  "version": 2,
+  "kdf": {
+    "name": "Argon2id",
+    "version": 19,
+    "memoryKiB": 65536,
+    "iterations": 23,
+    "parallelism": 1,
+    "salt": "IVpiDOSqQSS45lFIFQgFCg"
+  },
+  "cipher": {
+    "name": "AES-256-GCM",
+    "nonce": "wqcLW-mrVdHZF9WV",
+    "tagBits": 128
+  },
+  "ciphertext": "tBfndunooo0XxKnyF08xqoP8s6hR7Q59lUTzB2Nk957-8KRZsv6Nvqa0Nl14Tl3eqIBpmD8_mOH10xXvT8des3kQ6RM3PcpxEmT682ncrp3QxJ3q0JAv4cxyhTjs9VfQDUYZQMHQ6zY4JQI16WnY549P5B3MksH5-dJAp1xM8ADk4k1auFFqg5-K2cXD4dZxRiMqqOAExraPzpvpVr_JnAf08Gmhq7Xin0tBV4Venw8IogiWXvl7mxgaK1t2rW8985HTnGtuMNTFXs7kCLyKuSbD6KDWg_8wWZSk__5mumWT0OxFjGT1OSM_sfKPWUZLWWF7Jhcx_7KAHX8fPbeK"
+}

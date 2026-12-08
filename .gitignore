@@ -1,0 +1,16 @@
+# Local Go build and test outputs
+/bin/
+*.exe
+*.test
+*.out
+*.coverprofile
+go.work
+go.work.sum
+
+# Local bank state and credentials
+/dissy-bank-demo/
+*.pem
+*.key
+.env
+
+.DS_Store

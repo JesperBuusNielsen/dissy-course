@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#225d60">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https: http://localhost:* http://127.0.0.1:* http://[::1]:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Course wallet · DISSY</title>
+  <meta name="description" content="DISSY course wallet for signed practice payments.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23225d60'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-size='29' fill='white'%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/keyfile.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="brand">DISSY</span>
+      <button id="settings-toggle" class="text-button settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="white"/><circle cx="15" cy="17" r="3" fill="white"/></svg>
+        Settings
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <div><p class="eyebrow">Distributed systems</p><h1>Course wallet</h1></div>
+      <span id="connection-state" class="connection-state"><span class="status-dot"></span>Connecting</span>
+    </div>
+
+    <section id="settings-panel" class="settings-panel" aria-labelledby="settings-heading" hidden>
+      <div class="section-heading"><h2 id="settings-heading">Connection settings</h2><span class="small-label">This browser only</span></div>
+      <form id="settings-form">
+        <div class="settings-fields">
+          <div class="field"><label for="edge-url">Edge server</label><input id="edge-url" name="edge-url" type="url" required spellcheck="false" autocomplete="off" placeholder="https://…"><p class="field-note">The server that receives your signed payment.</p></div>
+          <div class="field"><label for="network-id">Network ID</label><input id="network-id" name="network-id" type="text" required spellcheck="false" autocomplete="off" maxlength="128"><p class="field-note">Included in every signed transaction.</p></div>
+        </div>
+        <div id="reader-presets" hidden aria-label="Registered readers"></div>
+        <button class="secondary-button" type="submit">Save connection</button>
+      </form>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="error" class="error-notice" role="alert" hidden></div>
+
+    <nav class="wallet-tabs" aria-label="Wallet views">
+      <button id="wallet-tab" class="view-tab" type="button" aria-current="page">Wallet</button>
+      <button id="transactions-tab" class="view-tab" type="button">Transactions</button>
+      <button id="backup-tab" class="view-tab" type="button">Key backup</button>
+    </nav>
+
+    <div class="wallet-layout">
+      <aside class="account-column" aria-label="Your account">
+        <section class="balance-card">
+          <div class="balance-heading"><span>Your balance</span><button id="refresh-balance" class="icon-button" type="button" aria-label="Refresh balance" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 7M19 3v5h-5"/></svg></button></div>
+          <div id="balance" class="balance-number" aria-live="polite">—</div>
+          <div class="balance-unit">practice credits</div>
+          <dl class="ledger-facts"><div><dt>Height</dt><dd id="ledger-height">—</dd></div><div><dt>Last ledger time</dt><dd id="ledger-time">—</dd></div></dl>
+          <div class="balance-footer"><span id="network-label">CSAUDUMB</span><span id="balance-updated">Not refreshed yet</span></div>
+        </section>
+
+        <section class="address-card">
+          <div class="section-heading"><h2>Your address</h2><button id="copy-address" class="text-button" type="button" disabled>Copy</button></div>
+          <p class="address-description">Share this address to receive credits.</p>
+          <code id="account-address" class="account-address">Creating your browser key…</code>
+          <details class="key-details"><summary>About this key</summary><p>Your signing key is stored in this browser. Use Key backup to save a password-encrypted copy before clearing browser data or moving devices. The password protects the backup file; this browser can still sign without it.</p><p id="storage-note" class="field-note"></p><p class="small-label">Public key · P-384</p><code id="public-key" class="public-key">—</code></details>
+        </section>
+      </aside>
+
+      <div id="wallet-view" class="payment-column">
+        <section id="pending-panel" class="pending-panel" aria-labelledby="pending-heading" hidden>
+          <span class="eyebrow">Saved on this device</span><h2 id="pending-heading">Payment awaiting confirmation</h2>
+          <p id="pending-description">Its result is not yet known. Retrying sends exactly the same signed payment.</p>
+          <details class="signed-details"><summary>Inspect saved payment</summary><textarea id="pending-json" readonly rows="6" spellcheck="false" aria-label="Saved signed payment"></textarea></details>
+          <div class="pending-actions"><button id="retry-payment" class="primary-button" type="button">Retry same payment</button></div>
+        </section>
+
+        <section id="receipt-panel" class="receipt-panel" aria-labelledby="receipt-heading" hidden>
+          <div class="section-heading"><h2 id="receipt-heading">Latest payment</h2><span id="receipt-status" class="receipt-status">Accepted</span></div>
+          <p id="receipt-summary" class="receipt-summary"></p>
+          <p id="receipt-height" class="field-note" hidden></p>
+          <p id="receipt-status-note" class="field-note" hidden>It was waiting for funds when the edge replied. Open Transactions for its current status.</p>
+          <dl class="receipt-facts"><div><dt>To</dt><dd id="receipt-receiver"></dd></div><div><dt>Network</dt><dd id="receipt-network"></dd></div><div id="receipt-deadline-row" hidden><dt>Valid until</dt><dd id="receipt-deadline"></dd></div><div id="receipt-comment-row" hidden><dt>Comment</dt><dd id="receipt-comment" class="receipt-comment"></dd></div></dl>
+          <details class="signed-details"><summary>Inspect signed payment</summary><p>The payload carries the exact signed UTF-8 JSON bytes in base64. The signature is hexadecimal ECDSA P-384 / SHA-384.</p><label for="signed-json">Signed bundle</label><textarea id="signed-json" readonly rows="10" spellcheck="false"></textarea><button id="copy-bundle" class="text-button" type="button">Copy signed bundle</button></details>
+        </section>
+
+        <section class="send-card" aria-labelledby="send-heading">
+          <div class="section-heading"><h2 id="send-heading">Send credits</h2><span class="section-number" aria-hidden="true">↗</span></div>
+          <p id="recovery-note" class="field-note" role="status">Restoring your account history before starting a new payment…</p>
+          <form id="payment-form">
+            <fieldset id="payment-fields" disabled>
+              <div class="field"><label for="receiver">Recipient address</label><textarea id="receiver" name="receiver" rows="2" required spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" placeholder="Paste their 64-character address"></textarea></div>
+              <div class="field amount-field"><label for="amount">Amount</label><div class="amount-input"><input id="amount" name="amount" type="text" inputmode="numeric" pattern="[0-9]+" required autocomplete="off" placeholder="0"><span>credits</span></div><p class="field-note">Positive whole numbers only.</p></div>
+              <div class="field validity-field"><label for="valid-for">Valid for</label><div class="validity-input"><input id="valid-for" name="valid-for" type="number" min="0" step="any" value="1" required inputmode="decimal" aria-describedby="validity-note"><span>minutes</span></div><p id="validity-note" class="field-note">From this device's time when you sign. Timeouts take effect when ledger time advances.</p></div>
+              <div class="field comment-field"><label for="comment">Comment <span class="optional-label">optional</span></label><textarea id="comment" name="comment" rows="2" aria-describedby="comment-note comment-count" placeholder="What is this payment for?"></textarea><div class="comment-notes"><p id="comment-note" class="field-note">Included in your signed payment.</p><span id="comment-count" class="field-note">0 / 280</span></div></div>
+              <button id="pay-button" class="primary-button pay-button" type="submit"><span>Sign &amp; send</span></button>
+            </fieldset>
+          </form>
+          <p class="signing-note"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6.5 8V5a3.5 3.5 0 0 1 7 0v3"/></svg>Signed on this device. Your private key is never sent.</p>
+        </section>
+
+      </div>
+      <section id="transactions-view" class="transactions-card" aria-labelledby="transactions-heading" hidden>
+        <div class="section-heading"><h2 id="transactions-heading">Transactions</h2><span id="transactions-height" class="small-label"></span></div>
+        <p class="transactions-intro">The same ledger height as your balance. Ordered time is the ledger timestamp assigned to a payment, not its execution time.</p>
+        <p id="transactions-state" class="field-note" role="status">Open this view to read your transactions.</p>
+        <div id="transactions-content" hidden>
+          <h3>Executed</h3><p class="field-note">Incoming and outgoing, in execution order.</p>
+          <ol id="executed-transactions" class="transaction-list"></ol>
+          <h3>Outstanding outgoing</h3><p class="field-note">Accepted payments waiting for funds, oldest first.</p>
+          <ol id="outstanding-transactions" class="transaction-list"></ol>
+          <h3>Timed out outgoing</h3><p class="field-note">Payments whose signed deadline was passed by ledger time before execution. Timeouts take effect when ledger time advances.</p>
+          <ol id="timed-out-transactions" class="transaction-list"></ol>
+        </div>
+      </section>
+      <section id="backup-view" class="backup-card" aria-labelledby="backup-heading" hidden>
+        <div class="section-heading"><h2 id="backup-heading">Key backup</h2><span class="section-number" aria-hidden="true">↥</span></div>
+        <p class="backup-intro">Take your account to another browser. Encryption and decryption happen here, on your device.</p>
+        <form id="export-form">
+          <h3>Export encrypted key</h3>
+          <fieldset id="export-fields" disabled>
+            <div class="field"><label for="export-password">Backup password</label><input id="export-password" type="password" required autocomplete="new-password" aria-describedby="password-note"><p id="password-note" class="field-note">Use a long, unique passphrase. Anyone with the file can try passwords offline. A forgotten password cannot be recovered.</p></div>
+            <div class="field"><label for="export-password-again">Repeat password</label><input id="export-password-again" type="password" required autocomplete="new-password"></div>
+            <div class="field"><label for="key-cost">Password-guessing cost</label><select id="key-cost" aria-describedby="cost-note"><option value="1">About 1 second on this device</option><option value="3">About 3 seconds on this device</option><option value="5">About 5 seconds on this device</option></select><p id="cost-note" class="field-note">More work slows each password guess and each unlock. Calibrated here; other devices may be faster or slower. Preparing the file takes a little longer.</p></div>
+            <button class="primary-button" type="submit">Encrypt backup</button>
+          </fieldset>
+        </form>
+        <div id="backup-download" class="backup-result" hidden><p id="backup-summary"></p><a id="download-keyfile" class="secondary-button" download>Download JSON backup</a><p class="field-note">Keep the file and remember the password. It contains your key, not pending payments or server data.</p></div>
+        <form id="import-form" class="import-form">
+          <h3>Import encrypted key</h3>
+          <p class="field-note">Restore the same address from a backup. You will see the address before replacing this browser's key.</p>
+          <p id="import-pending-note" class="field-note" hidden>First resolve the pending payment in Wallet.</p>
+          <fieldset id="import-fields" disabled>
+            <div class="field"><label for="key-file">JSON backup file</label><input id="key-file" type="file" accept=".json,application/json" required></div>
+            <div class="field"><label for="import-password">Backup password</label><input id="import-password" type="password" required autocomplete="current-password"></div>
+            <button class="secondary-button" type="submit">Unlock file</button>
+          </fieldset>
+        </form>
+        <div id="import-preview" class="backup-result" hidden><h3>Ready to import</h3><p>The file unlocks this account:</p><code id="import-address" class="account-address"></code><p id="import-warning" class="field-note"></p><button id="confirm-import" class="primary-button" type="button">Use this key</button></div>
+        <p id="key-progress" class="field-note" role="status" aria-live="polite"></p>
+        <button id="cancel-key-operation" class="text-button" type="button" hidden>Cancel</button>
+        <details class="key-details"><summary>How the file is protected</summary><p>Argon2id derives an encryption key from your password and a fresh random salt. AES-256-GCM encrypts the signing key and authenticates the file's parameters. The JSON stores the salt and work settings so another browser can repeat the derivation.</p><p>This is an exportable browser key, not a hardware-enclave key. Code from this wallet's website can use it. The backup password is never sent to the edge and does not lock the browser's stored key.</p></details>
+      </section>
+    </div>
+
+    <footer class="page-footer"><span>DISSY · Distributed systems</span><p>A course experiment, with no real money. CSAUDUMB resets when its edge restarts.</p></footer>
+  </main>
+</body>
+</html>

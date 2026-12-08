@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DISSY execution explorer</title>
+  <meta name="description" content="Explore legal executions of asynchronous distributed protocols.">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">DISSY framework</p>
+      <h1>Execution explorer</h1>
+    </div>
+    <div class="controls">
+      <span id="connection" class="connection">Connecting</span>
+      <label class="view-toggle"><input id="verbose" type="checkbox" checked> Verbose</label>
+      <label class="view-toggle" title="Automatically step all actors, including after a crash. Message deliveries stay manual."><input id="auto-step" type="checkbox"> Auto step</label>
+      <label class="view-toggle"><input id="show-base" type="checkbox" checked> Show base</label>
+      <label class="view-toggle" title="Project passive emulator interfaces onto their parent timelines without changing the execution"><input id="fold-emulators" type="checkbox"> Fold emulators</label>
+      <label class="view-toggle" title="Keep delivered and pending arrows pointing forward; pending destinations are only placeholders"><input id="global-time" type="checkbox"> Global Time</label>
+      <label id="recovery-setting" class="view-toggle" hidden title="Choose when each party persists"><input id="recovery" type="checkbox"> <span id="recovery-label">Crash recovery</span></label>
+      <label class="party-spacing" title="Space between party groups">Party spacing <input id="party-spacing" type="range" min="24" max="300" step="4" value="80"><output id="party-spacing-value" for="party-spacing">80</output></label>
+      <button id="reset" class="reset" type="button">Reset run</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="expired" class="execution-failure" role="alert" hidden>
+      <h2>This interaction has expired.</h2>
+      <p>Return to the <a href="/">learning portal</a> to start a new interaction.</p>
+    </section>
+
+    <section class="intro" aria-labelledby="intro-title">
+      <div>
+        <h2 id="intro-title">Choose the next legal action.</h2>
+        <p>Step or autoplay an actor, deliver a highlighted message, or drag a bead and push its neighbours. Horizontal position records causal order—not wall-clock time.</p>
+      </div>
+      <div id="summary" class="summary" aria-live="polite"></div>
+    </section>
+
+    <p id="recovery-help" class="recovery-help" hidden>Persist saves every actor of a party. <span id="crash-help">Crash discards unsaved work. Play replays the saved history. </span>The 💾 beads mark the saved frontier. Open listens remain future receive positions. The amber sender ring means awaiting ACK; it disappears when the receiver persists the message.</p>
+
+    <section id="game" class="game-card" aria-labelledby="game-title" hidden>
+      <p id="challenge-label" class="eyebrow" hidden></p>
+      <h2 id="game-title">Learning activity</h2>
+      <p id="game-explanation"></p>
+      <ul id="game-progress" class="game-progress" aria-label="Activity progress" hidden></ul>
+      <p id="game-feedback" class="game-feedback" role="status" aria-live="polite"></p>
+      <a id="challenge-certificate" class="challenge-certificate" hidden>Get certificate →</a>
+    </section>
+
+    <section id="failure" class="execution-failure" role="alert" hidden>
+      <h2>Execution stopped</h2>
+      <p id="failure-message"></p>
+      <p>Check the example before starting a fresh run. This execution cannot continue.</p>
+    </section>
+
+    <section id="breakdown" class="execution-breakdown" role="alert" hidden>
+      <h2>Assumptions violated</h2>
+      <p id="breakdown-message"></p>
+      <p>The emulator has declared Breakdown. This run is frozen; it is not a protocol counterexample.</p>
+    </section>
+
+    <section class="timeline-card" aria-label="Protocol timelines">
+      <div id="timeline" class="timeline-shell">
+        <div id="labels" class="timeline-labels"></div>
+        <div class="timeline-scroll">
+          <svg id="diagram" role="img" aria-label="Distributed protocol actor timelines"></svg>
+        </div>
+      </div>
+      <div id="empty" class="empty" hidden>No visible actors.</div>
+    </section>
+
+    <fieldset id="emulator-choices" class="message-colours" hidden>
+      <legend>Emulator choices</legend>
+      <div id="emulator-choice-buttons" class="message-colour-options"></div>
+    </fieldset>
+
+    <fieldset id="message-colours" class="message-colours" hidden>
+      <legend>Colour arrows by MID</legend>
+      <div id="message-colour-options" class="message-colour-options"></div>
+    </fieldset>
+
+    <section class="legend" aria-label="Diagram legend">
+      <span><i class="legend-step"></i> stepable</span>
+      <span><i class="legend-autoplay"></i> autoplay</span>
+      <span class="verbose-only"><i class="legend-listen"></i> open listen</span>
+      <span class="verbose-only"><i class="legend-closed-listen"></i> closed listen</span>
+      <span><i class="legend-message"></i> open send</span>
+      <span><i class="legend-unacked"></i> awaiting ACK</span>
+      <span><i class="legend-local"></i> immediate local ingress</span>
+      <span><i class="legend-choice"></i> recorded choice</span>
+      <span><i class="legend-offer"></i> emulator offer</span>
+      <span><i class="legend-require"></i> emulator requirement</span>
+      <span><i class="legend-horizon"></i> horizon bead</span>
+    </section>
+
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  </main>
+
+  <dialog id="instruction-dialog" class="instruction-dialog" aria-labelledby="instruction-title">
+    <form id="instruction-form">
+      <p class="eyebrow">Static corruption</p>
+      <h2 id="instruction-title">Control actor</h2>
+      <p id="instruction-endpoint" class="instruction-endpoint"></p>
+      <div class="instruction-fields">
+        <label>To<select id="instruction-to" required></select></label>
+        <label>MID<select id="instruction-mid" required></select></label>
+        <label>Body<input id="instruction-body" type="text" autocomplete="off" required></label>
+      </div>
+      <p id="instruction-help" class="instruction-help"></p>
+      <div class="instruction-buttons">
+        <button id="instruction-cancel" type="button">Cancel</button>
+        <button id="instruction-silent" type="button">Activate silently</button>
+        <button id="instruction-send" class="primary" type="submit">Send</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="decision-dialog" class="instruction-dialog" aria-labelledby="decision-title">
+    <form id="decision-form">
+      <p id="decision-kind" class="eyebrow">Optional emulator output</p>
+      <h2 id="decision-title">Choose a value</h2>
+      <p id="decision-endpoint" class="instruction-endpoint"></p>
+      <div class="decision-fields">
+        <label>Value format<select id="decision-format"><option value="json">JSON</option><option value="string">String</option></select></label>
+        <label>Body<textarea id="decision-body" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
+      </div>
+      <div class="decision-bits"><span>Bit:</span> <button type="button" data-decision-bit="0">0</button><button type="button" data-decision-bit="1">1</button></div>
+      <p id="decision-help" class="instruction-help">Choose any JSON value, or cancel to leave this choice open.</p>
+      <div class="instruction-buttons">
+        <button id="decision-cancel" type="button">Cancel</button>
+        <button id="decision-submit" class="primary" type="submit">Select</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
